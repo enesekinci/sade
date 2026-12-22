@@ -45,7 +45,7 @@ Yalnızca macOS 27 ve Apple Silicon üzerinde denendi. Kod macOS 13 ve sonrasın
 | F, çift tıklama | Tam ekran |
 | M | Sesi kapat |
 | N / P | Sonraki / önceki video |
-| L | Oynatma listesi |
+| L | Oynatma listesi (görüntünün sağ üstündeki düğme de açar) |
 | X / C / Z | Yavaşlat / hızlandır / normal hız |
 | , / . | Önceki / sonraki kare |
 | A | Ses parçasını değiştir |

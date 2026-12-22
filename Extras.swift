@@ -79,6 +79,44 @@ extension PlayerWindow {
         ])
     }
 
+    /// Görüntünün sağ üstündeki liste düğmesi; oynatma düğmeleri gibi fare oynayınca çıkar, durunca kaybolur.
+    func buildListButton(in root: NSView) {
+        let b = listButton
+        b.image = NSImage(systemSymbolName: "list.bullet", accessibilityDescription: "Oynatma listesi")?
+            .withSymbolConfiguration(.init(pointSize: 15, weight: .semibold))
+        b.imagePosition = .imageOnly
+        b.isBordered = false
+        b.refusesFirstResponder = true      // boşluk tuşu videoda kalsın
+        b.wantsLayer = true
+        b.layer?.cornerRadius = 17
+        b.toolTip = "Oynatma listesi (L)"
+        b.target = self
+        b.action = #selector(toggleList)
+        b.isHidden = true
+        b.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(b)
+        NSLayoutConstraint.activate([
+            b.widthAnchor.constraint(equalToConstant: 34),
+            b.heightAnchor.constraint(equalToConstant: 34),
+            b.trailingAnchor.constraint(equalTo: playerView.trailingAnchor, constant: -16),
+            b.topAnchor.constraint(equalTo: root.topAnchor, constant: 44),
+            osdBox.trailingAnchor.constraint(lessThanOrEqualTo: b.leadingAnchor, constant: -8),
+        ])
+        paintListButton()
+    }
+
+    /// Liste açıkken renkler ters döner.
+    func paintListButton() {
+        let open = !listScroll.isHidden
+        listButton.contentTintColor = open ? .black : .white
+        listButton.layer?.backgroundColor = (open ? NSColor.white.withAlphaComponent(0.85) : NSColor.black.withAlphaComponent(0.65)).cgColor
+    }
+
+    func fadeListButton(_ a: CGFloat) {
+        guard listButton.alphaValue != a else { return }
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.2; listButton.animator().alphaValue = a }
+    }
+
     func show(_ s: String) {
         osd.stringValue = s
         osdBox.isHidden = false
@@ -157,11 +195,14 @@ extension PlayerWindow {
 
     func showTitlebar() {
         setTitlebar(1)
+        fadeListButton(1)
         titleHide?.cancel()
         guard player.currentItem != nil else { return }
         if subBottom.constant != -120 { subBottom.constant = -120 }     // altyazı oynatma düğmelerinin üstüne çıkar
         let w = DispatchWorkItem { [weak self] in
             self?.subBottom.constant = -36
+            if let self, self.player.currentItem != nil,
+               !self.listButton.frame.contains(self.window.mouseLocationOutsideOfEventStream) { self.fadeListButton(0) }
             guard let self, self.player.currentItem != nil, !self.window.styleMask.contains(.fullScreen) else { return }
             if self.window.mouseLocationOutsideOfEventStream.y > self.window.contentLayoutRect.maxY,
                NSMouseInRect(NSEvent.mouseLocation, self.window.frame, false) { return }   // fare düğmelerin üstünde

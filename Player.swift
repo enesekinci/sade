@@ -91,6 +91,11 @@ final class DropView: NSView {
     }
 }
 
+/// Simge düğmeleri kendi boyuna pay ekliyor, daire ezik çıkıyor: payı kaldır.
+final class RoundButton: NSButton {
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets() }
+}
+
 // MARK: - Pencere
 
 final class PlayerWindow: NSObject, NSWindowDelegate, NSMenuItemValidation, NSMenuDelegate,
@@ -122,6 +127,7 @@ final class PlayerWindow: NSObject, NSWindowDelegate, NSMenuItemValidation, NSMe
     // Extras.swift'in durumu
     let osd = NSTextField(labelWithString: "")
     let osdBox = NSView()
+    let listButton = RoundButton()
     var osdHide: DispatchWorkItem?
     var titleHide: DispatchWorkItem?
     var dragFromVideo = false
@@ -235,6 +241,7 @@ final class PlayerWindow: NSObject, NSWindowDelegate, NSMenuItemValidation, NSMe
         ])
         buildSubtitleOverlay()
         buildOSD(in: root)
+        buildListButton(in: root)
     }
 
     func buildSubtitleOverlay() {
@@ -322,7 +329,7 @@ final class PlayerWindow: NSObject, NSWindowDelegate, NSMenuItemValidation, NSMe
                 DispatchQueue.main.async {
                     guard gen == self.generation else { return }
                     if it.status == .failed, !retried { retried = true; self.player.replaceCurrentItem(with: nil); retry() }
-                    if it.status == .readyToPlay { self.videoSize = it.presentationSize; self.fitWindow(it.presentationSize); self.updateVideoTracks(); self.applyLoose(); self.updateAwake() }
+                    if it.status == .readyToPlay { self.videoSize = it.presentationSize; self.fitWindow(it.presentationSize); self.updateVideoTracks(); self.applyLoose(); self.updateAwake(); self.showTitlebar() }
                 }
             }
             self.player.replaceCurrentItem(with: item)
@@ -588,6 +595,7 @@ final class PlayerWindow: NSObject, NSWindowDelegate, NSMenuItemValidation, NSMe
 
     func reloadList() {
         table.reloadData()
+        listButton.isHidden = playlist.isEmpty
         guard playlist.indices.contains(index) else { return }
         table.selectRowIndexes([index], byExtendingSelection: false)
         table.scrollRowToVisible(index)
@@ -597,6 +605,7 @@ final class PlayerWindow: NSObject, NSWindowDelegate, NSMenuItemValidation, NSMe
     func setList(hidden: Bool) {
         guard listScroll.isHidden != hidden else { return }
         listScroll.isHidden = hidden
+        paintListButton()
         guard !window.styleMask.contains(.fullScreen) else { return }
         window.resizeIncrements = NSSize(width: 1, height: 1)
         var f = window.frame

@@ -218,3 +218,60 @@ func layerReport(_ d: PlayerWindow) -> String {
     print(bad == 0 ? "HEPSİ GEÇTİ" : "\(bad) HATA")
     exit(bad == 0 ? 0 : 1)
 }
+
+/// Liste düğmesi: pencere hiç ekrana gelmeden denenir.
+func listButtonTest(_ path: String, _ out: String) {
+    let d = delegate.newPlayer()
+    var bad = 0
+    func check(_ name: String, _ ok: Bool, _ note: String = "") { print((ok ? "✓ " : "✗ ") + name + "  " + note); if !ok { bad += 1 } }
+    func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    let b = d.listButton, url = URL(fileURLWithPath: path)
+    check("Boşken düğme gizli", b.isHidden)
+    d.player.isMuted = true
+    d.open([url], append: false, siblings: false)
+    wait(3.5)
+    d.window.layoutIfNeeded()
+    check("İlk açılışta kendiliğinden kayboldu", b.alphaValue == 0)
+    let root = d.window.contentView!
+    func shot(_ name: String) {
+        d.window.layoutIfNeeded()
+        guard let r = root.bitmapImageRepForCachingDisplay(in: root.bounds) else { return }
+        root.cacheDisplay(in: root.bounds, to: r)
+        try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out + name))
+    }
+    func dump(_ v: NSView, _ n: Int) {
+        let f = v.convert(v.bounds, to: root)
+        if n < 9 { print(String(repeating: " ", count: n) + v.className, f, v.isHidden ? "gizli" : "") }
+        v.subviews.forEach { dump($0, n + 1) }
+    }
+    // Apple'ın düğmeleri ancak pencere sıradayken kuruluyor: tamamen saydam ve tıklanamaz halde en arkaya koy
+    d.window.alphaValue = 0
+    d.window.ignoresMouseEvents = true
+    d.window.collectionBehavior = [.stationary, .ignoresCycle]
+    d.window.orderBack(nil)
+    wait(0.5)
+    if let e = NSEvent.mouseEvent(with: .mouseMoved, location: NSPoint(x: 600, y: 300), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: d.window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) {
+        var v = root.hitTest(NSPoint(x: 600, y: 300))
+        while let x = v { x.mouseMoved(with: e); v = x === d.playerView ? nil : x.superview }
+    }
+    wait(0.7)
+    dump(d.playerView, 0)
+    check("Video açılınca düğme var", !b.isHidden && d.player.currentItem != nil, "\(b.frame)")
+    check("Tıklama düğmeye gidiyor", root.hitTest(NSPoint(x: b.frame.midX, y: b.frame.midY)) === b)
+    d.showTitlebar(); wait(2.6)
+    check("Fare durunca kayboldu", b.alphaValue == 0)
+    d.showTitlebar(); wait(0.5)
+    check("Fare oynayınca çıktı", b.alphaValue == 1)
+    shot("kapali.png")
+    let w = d.window.frame.width
+    b.performClick(nil); wait(0.3)
+    d.window.layoutIfNeeded()
+    check("Tıklayınca liste açıldı", !d.listScroll.isHidden && d.window.frame.width > w)
+    check("Düğme videonun üstünde kaldı", b.frame.maxX <= d.listScroll.frame.minX, "\(b.frame) liste \(d.listScroll.frame)")
+    shot("acik.png")
+    b.performClick(nil); wait(0.3)
+    check("Tekrar tıklayınca kapandı", d.listScroll.isHidden && d.window.frame.width == w)
+    check("Pencere hep saydamdı", d.window.alphaValue == 0)
+    print(bad == 0 ? "TAMAM" : "\(bad) HATA")
+    exit(bad == 0 ? 0 : 1)
+}

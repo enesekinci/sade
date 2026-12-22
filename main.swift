@@ -6,6 +6,11 @@ import Cocoa
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
+if let i = CommandLine.arguments.firstIndex(of: "--listbutton"), CommandLine.arguments.count > i + 2 {
+    setvbuf(stdout, nil, _IONBF, 0)
+    app.setActivationPolicy(.prohibited)    // ekranda ve Dock'ta hiçbir şey çıkmaz
+    listButtonTest(CommandLine.arguments[i + 1], CommandLine.arguments[i + 2])
+}
 app.setActivationPolicy(.regular)
 if let i = CommandLine.arguments.firstIndex(of: "--selftest"), CommandLine.arguments.count > i + 1 {
     let p = CommandLine.arguments[i + 1]
